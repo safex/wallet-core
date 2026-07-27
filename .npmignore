@@ -1,0 +1,6 @@
+test/
+.github/
+node_modules/
+coverage/
+.env
+*.tgz

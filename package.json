@@ -1,0 +1,79 @@
+{
+  "name": "@safex/wallet-core",
+  "version": "0.1.0-alpha.3",
+  "description": "Stateless Safex wallet primitives for keys, SWIF, addresses, blockchain parsing, output ownership, and SFX transaction signing",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./src/index.js",
+      "default": "./src/index.js"
+    },
+    "./parsing": {
+      "types": "./parsing.d.ts",
+      "import": "./src/parsing/index.js",
+      "default": "./src/parsing/index.js"
+    },
+    "./transactions": {
+      "types": "./transactions.d.ts",
+      "import": "./src/transactions/index.js",
+      "default": "./src/transactions/index.js"
+    },
+    "./crypto": {
+      "types": "./crypto.d.ts",
+      "import": "./src/crypto/index.js",
+      "default": "./src/crypto/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "docs",
+    "index.d.ts",
+    "parsing.d.ts",
+    "transactions.d.ts",
+    "crypto.d.ts",
+    "CHANGELOG.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "check": "find src test -type f -name '*.js' -print0 | xargs -0 -n1 node --check",
+    "test": "node --test",
+    "pack:check": "npm pack --dry-run",
+    "verify": "npm run check && npm test && npm run pack:check",
+    "prepublishOnly": "npm run verify"
+  },
+  "dependencies": {
+    "@safex/base58": "github:safex/safex-base58#83d2f6c6511e9bc767f5e9f696847df7308808d0",
+    "@safex/swif": "github:safex/swif#6083a362bc9a5ba2c0881ef6a35e82a3ef3c4d36"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/safex/wallet-core.git"
+  },
+  "bugs": {
+    "url": "https://github.com/safex/wallet-core/issues"
+  },
+  "homepage": "https://github.com/safex/wallet-core#readme",
+  "keywords": [
+    "safex",
+    "wallet-core",
+    "swif",
+    "base58",
+    "sfx",
+    "sft",
+    "blockchain",
+    "transaction-signing"
+  ],
+  "license": "BSD-3-Clause",
+  "publishConfig": {
+    "access": "public"
+  }
+}
