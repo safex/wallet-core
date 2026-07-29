@@ -8,3 +8,4 @@ wallet_data/
 *.enckeys
 *.dat
 *.encdat
+.idea/

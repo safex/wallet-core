@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-alpha.4
+
+- Added SFT input and output serialization for version-1 transactions.
+- Added mixed SFT transfers with separate SFX fee inputs and change.
+- Enforced independent SFX/SFT conservation and whole-token SFT amounts.
+- Added asset-specific daemon output-type helpers for cash and token rings.
+- Canonically ordered complete input records by descending key image before signing.
+- Added mixed-asset serialization, conservation, API, and signing regression tests.
+
 ## 0.1.0-alpha.3
 
 - Removed the repository branding guard test.

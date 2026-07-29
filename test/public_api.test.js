@@ -16,11 +16,20 @@ test('public API exposes stateless wallet primitives', () => {
         'mixin_to_ring_size',
         'ring_size_to_mixin',
         'assert_ring_size_matches_mixin',
+        'normalize_asset_type',
+        'normalize_asset_amounts',
+        'assert_asset_conservation',
+        'get_daemon_output_type',
     ];
 
     for (const name of required) {
         assert.equal(typeof wallet_core[name], 'function', `${name} must be exported`);
     }
+
+    assert.equal(wallet_core.ASSET_CASH, 'cash');
+    assert.equal(wallet_core.ASSET_TOKEN, 'token');
+    assert.equal(wallet_core.OUT_TYPE_CASH, 0);
+    assert.equal(wallet_core.OUT_TYPE_TOKEN, 1);
 
     const forbidden = [
         'open_wallet',

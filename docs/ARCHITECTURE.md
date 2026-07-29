@@ -26,5 +26,8 @@ The package owns deterministic protocol behavior:
 - output ownership detection;
 - output secret-key and key-image derivation;
 - SFX input selection helpers;
+- SFX/SFT asset normalization and independent conservation checks;
+- cash and token transaction variant serialization;
+- canonical descending key-image ordering for complete input records;
 - caller-defined mixin validation;
 - transaction serialization and signing.

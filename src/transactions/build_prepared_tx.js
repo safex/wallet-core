@@ -7,6 +7,12 @@ import {
 import { generate_ring_signature_v1, trace_verify_ring_signature_v1 } from './ring_signature.js';
 import { derive_tx_output_keys } from './derive_tx_output_keys.js';
 import {
+    assert_asset_conservation,
+    build_input_json_variant,
+    build_output_json_target,
+    normalize_asset_amounts,
+} from './asset_types.js';
+import {
     DEFAULT_MIXIN,
     assert_ring_size_matches_mixin,
     mixin_to_ring_size,
@@ -79,8 +85,16 @@ function normalize_input(input, index, mixin) {
         );
     }
 
+    const asset = normalize_asset_amounts({
+        asset_type: input.asset_type ?? input.assetType,
+        amount: input.amount ?? 0,
+        token_amount: input.token_amount ?? input.tokenAmount ?? 0,
+    }, `inputs[${index}]`);
+
     return {
-        amount: to_bigint(input.amount, `inputs[${index}].amount`),
+        assetType: asset.asset_type,
+        amount: asset.amount,
+        tokenAmount: asset.token_amount,
         keyImage: assert_hex_32(input.key_image, `inputs[${index}].key_image`),
         keyOffsets: key_offsets,
         ring_pubs: input.ring_pubs.map((pub, ring_index) => assert_hex_32(pub, `inputs[${index}].ring_pubs[${ring_index}]`)),
@@ -94,8 +108,13 @@ function normalize_output(output, index) {
         throw new Error(`outputs[${index}]: expected object`);
     }
 
-    const amount = to_bigint(output.amount, `outputs[${index}].amount`);
-    const token_amount = to_bigint(output.token_amount ?? 0, `outputs[${index}].token_amount`);
+    const asset = normalize_asset_amounts({
+        asset_type: output.asset_type ?? output.assetType,
+        amount: output.amount ?? 0,
+        token_amount: output.token_amount ?? output.tokenAmount ?? 0,
+    }, `outputs[${index}]`);
+    const amount = asset.amount;
+    const token_amount = asset.token_amount;
 
     const has_direct_key = typeof output.out_pub_key === 'string' && output.out_pub_key.length > 0;
     const has_recipient_keys =
@@ -109,6 +128,7 @@ function normalize_output(output, index) {
     }
 
     return {
+        asset_type: asset.asset_type,
         amount,
         token_amount,
         out_pub_key: has_direct_key
@@ -146,6 +166,9 @@ function normalize_prepared_spend(prepared_spend) {
         ring_size,
         unlock_time: prepared_spend.unlock_time ?? 0,
         extra_hex: typeof prepared_spend.extra_hex === 'string' ? prepared_spend.extra_hex.toLowerCase() : '',
+        expected_fee: prepared_spend.fee === undefined || prepared_spend.fee === null
+            ? null
+            : to_bigint(prepared_spend.fee, 'prepared_spend.fee'),
         tx_pub_key: prepared_spend.tx_pub_key
             ? assert_hex_32(prepared_spend.tx_pub_key, 'prepared_spend.tx_pub_key')
             : null,
@@ -211,6 +234,7 @@ function materialize_outputs(normalized, tx_sec_key) {
 
     if (all_have_direct_keys) {
         return normalized.outputs.map((output) => ({
+            assetType: output.asset_type,
             amount: output.amount,
             tokenAmount: output.token_amount,
             outPubKey: output.out_pub_key,
@@ -235,7 +259,8 @@ function materialize_outputs(normalized, tx_sec_key) {
         })),
     });
 
-    return derived_outputs.map((output) => ({
+    return derived_outputs.map((output, output_index) => ({
+        assetType: normalized.outputs[output_index].asset_type,
         amount: BigInt(output.amount),
         tokenAmount: BigInt(output.token_amount),
         outPubKey: output.out_pub_key,
@@ -380,6 +405,12 @@ function derive_tx_hash(raw_tx_hex) {
 function build_prepared_tx(prepared_spend) {
     const normalized = normalize_prepared_spend(prepared_spend);
 
+    normalized.inputs.sort((left, right) => {
+        // Fixed-length lowercase hex preserves the underlying bytewise order.
+        if (left.keyImage === right.keyImage) return 0;
+        return left.keyImage > right.keyImage ? -1 : 1;
+    });
+
     tx_log(
         'normalized.inputs',
         normalized.inputs.map((input, input_index) => summarize_input_for_log(input, input_index))
@@ -417,8 +448,16 @@ function build_prepared_tx(prepared_spend) {
         outputs.map((output, output_index) => summarize_output_for_log(output, output_index))
     );
 
+    const conservation = assert_asset_conservation({
+        inputs: normalized.inputs,
+        outputs,
+        expected_fee: normalized.expected_fee,
+    });
+
     const prefix_input_rows = normalized.inputs.map((input) => ({
+        assetType: input.assetType,
         amount: input.amount,
+        tokenAmount: input.tokenAmount,
         keyImage: input.keyImage,
         keyOffsets: input.keyOffsets,
     }));
@@ -534,6 +573,13 @@ function build_prepared_tx(prepared_spend) {
         signatures,
         signatures_hex: signaturesHex,
         raw_tx_hex,
+        conservation: {
+            cash_inputs: conservation.cash_inputs.toString(),
+            cash_outputs: conservation.cash_outputs.toString(),
+            token_inputs: conservation.token_inputs.toString(),
+            token_outputs: conservation.token_outputs.toString(),
+            fee: conservation.fee.toString(),
+        },
         tx_json: {
             version: normalized.version,
             mixin: normalized.mixin,
@@ -543,18 +589,20 @@ function build_prepared_tx(prepared_spend) {
             tx_pub_key,
             tx_hash,
             vin: normalized.inputs.map((input) => ({
+                asset_type: input.assetType,
                 amount: input.amount.toString(),
+                token_amount: input.tokenAmount.toString(),
                 key_offsets: input.keyOffsets,
                 k_image: input.keyImage,
                 ring_pubs: input.ring_pubs,
                 real_index: input.real_index,
+                ...build_input_json_variant(input),
             })),
             vout: outputs.map((output) => ({
                 amount: output.amount.toString(),
                 token_amount: output.tokenAmount.toString(),
-                target: {
-                    key: output.outPubKey,
-                },
+                asset_type: output.assetType,
+                target: build_output_json_target(output),
                 recipient_spend_pub: output.recipient_spend_pub,
                 recipient_view_pub: output.recipient_view_pub,
                 is_change: output.is_change,

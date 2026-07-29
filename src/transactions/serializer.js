@@ -1,4 +1,9 @@
 import cn from '../crypto/cnutil_signing.js';
+import {
+    get_input_variant_tag,
+    get_output_variant_tag,
+    normalize_asset_amounts,
+} from './asset_types.js';
 
 function tx_debug_enabled() {
     return process.env.TX_DEBUG === '1';
@@ -83,21 +88,33 @@ function absolute_to_relative_offsets(offsets) {
 }
 
 function serialize_input_v1(input) {
-    const amount = encode_varint(to_bigint(input.amount, 'input.amount'));
-    const key_image = ensure_32_byte_hex(input.keyImage, 'input.keyImage');
-    const absolute_offsets = Array.isArray(input.keyOffsets) ? input.keyOffsets : [];
+    const normalized = normalize_asset_amounts(input, 'input');
+    const serialized_amount = normalized.asset_type === 'token'
+        ? normalized.token_amount
+        : normalized.amount;
+    const tag = get_input_variant_tag(normalized.asset_type);
+    const key_image = ensure_32_byte_hex(
+        input.keyImage ?? input.key_image,
+        'input.keyImage',
+    );
+    const absolute_offsets = Array.isArray(input.keyOffsets ?? input.key_offsets)
+        ? input.keyOffsets ?? input.key_offsets
+        : [];
     const relative_offsets = absolute_to_relative_offsets(absolute_offsets);
     const offsets_hex = `${encode_varint(relative_offsets.length)}${relative_offsets.map((value) => encode_varint(value)).join('')}`;
 
-    return `02${amount}${offsets_hex}${key_image}`;
+    return `${tag}${encode_varint(serialized_amount)}${offsets_hex}${key_image}`;
 }
 
 function serialize_output_v1(output) {
-    const amount = encode_varint(to_bigint(output.amount, 'output.amount'));
-    const token_amount = encode_varint(to_bigint(output.tokenAmount ?? 0, 'output.tokenAmount'));
-    const out_pub_key = ensure_32_byte_hex(output.outPubKey, 'output.outPubKey');
+    const normalized = normalize_asset_amounts(output, 'output');
+    const out_pub_key = ensure_32_byte_hex(
+        output.outPubKey ?? output.out_pub_key,
+        'output.outPubKey',
+    );
+    const tag = get_output_variant_tag(normalized.asset_type);
 
-    return `${amount}${token_amount}02${out_pub_key}`;
+    return `${encode_varint(normalized.amount)}${encode_varint(normalized.token_amount)}${tag}${out_pub_key}`;
 }
 
 function normalize_extra_hex(extra_hex) {
@@ -197,6 +214,8 @@ function serialize_signatures_v1(signatures) {
 
 export {
     build_extra_with_tx_pub_key,
+    serialize_input_v1,
+    serialize_output_v1,
     serialize_tx_prefix_v1,
     serialize_signatures_v1,
 };

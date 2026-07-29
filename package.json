@@ -1,7 +1,7 @@
 {
   "name": "@safex/wallet-core",
-  "version": "0.1.0-alpha.3",
-  "description": "Stateless Safex wallet primitives for keys, SWIF, addresses, blockchain parsing, output ownership, and SFX transaction signing",
+  "version": "0.1.0-alpha.4",
+  "description": "Stateless Safex wallet primitives for SFX and SFT keys, parsing, ownership, and mixed-asset transaction signing",
   "type": "module",
   "main": "./src/index.js",
   "types": "./index.d.ts",
