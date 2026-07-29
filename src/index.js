@@ -70,6 +70,21 @@ export {
     mixin_to_ring_size,
     ring_size_to_mixin,
     assert_ring_size_matches_mixin,
+    ASSET_CASH,
+    ASSET_TOKEN,
+    OUT_TYPE_CASH,
+    OUT_TYPE_TOKEN,
+    SAFEX_ATOMIC_UNIT,
+    normalize_asset_type,
+    normalize_asset_amounts,
+    assert_positive_asset_amount,
+    assert_whole_token_amount,
+    get_input_variant_tag,
+    get_output_variant_tag,
+    get_daemon_output_type,
+    assert_asset_conservation,
+    build_input_json_variant,
+    build_output_json_target,
 } from './transactions/index.js';
 
 export {

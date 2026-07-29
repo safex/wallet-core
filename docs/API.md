@@ -55,7 +55,12 @@ Available from the main export and `@safex/wallet-core/transactions`:
 - `assert_ring_size_matches_mixin`
 - `generate_ring_signature_v1`
 - `trace_verify_ring_signature_v1`
-- serializers for version-1 transactions
+- serializers for version-1 cash and token transactions
+- `normalize_asset_type`
+- `normalize_asset_amounts`
+- `assert_asset_conservation`
+- `assert_whole_token_amount`
+- `get_daemon_output_type`
 
 ## Crypto convenience API
 
@@ -76,3 +81,11 @@ Available from `@safex/wallet-core/crypto`:
 `build_prepared_tx({ mixin, inputs, outputs })` accepts a transaction-level
 mixin. Each input must contain exactly `mixin + 1` public ring members and the
 same number of global key offsets. The default mixin is `6`.
+
+
+### Mixed SFX/SFT transactions
+
+`build_prepared_tx` accepts cash and token input/output records. Token transfers
+must conserve SFT exactly, while the difference between cash inputs and outputs
+is the SFX network fee. Before prefix serialization and signing, complete input
+records are ordered by descending key image to match Safex consensus behavior.

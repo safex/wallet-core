@@ -6,7 +6,7 @@ wallets, and SafexSuperSync.
 This package generates and restores wallet identities, encodes Safex addresses,
 parses blocks and transactions, detects wallet-owned SFX and SFT outputs,
 derives output private keys and key images, selects UTXOs, and builds and signs
-SFX transactions.
+SFX and SFT transactions.
 
 It deliberately does not choose how an application synchronizes or stores data.
 
@@ -38,7 +38,9 @@ packages are published to npm.
 - convert SFX display amounts and atomic amounts;
 - select local UTXOs supplied by the calling application;
 - calculate fees and change;
-- build, serialize, and ring-sign version-1 SFX transactions with caller-defined mixin.
+- build, serialize, and ring-sign version-1 SFX and SFT transactions with caller-defined mixin;
+- fund SFT transaction fees with separate SFX inputs and produce change for both assets;
+- enforce independent SFX/SFT conservation and canonical multi-input ordering.
 
 ## What the package does not do
 
@@ -48,7 +50,7 @@ packages are published to npm.
 - no automatic block scanning;
 - no balance cache or transaction history;
 - no server-assisted synchronization;
-- no SFT transaction construction yet.
+- no daemon RPC transport or automatic decoy retrieval.
 
 Those responsibilities belong to the consuming application. SafexSuperSync can
 supply blocks, transactions, UTXOs, spend status, and history while this package
@@ -110,7 +112,7 @@ const owned_outputs = detect_owned_outputs({
 Omit `private_spend_key` when only ownership detection is required. Supplying it
 also derives the output private key and key image.
 
-## Build a prepared SFX transaction
+## Build a prepared SFX or SFT transaction
 
 ```js
 import { build_prepared_tx } from '@safex/wallet-core/transactions';
@@ -129,8 +131,10 @@ console.log(built.raw_tx_hex);
 
 The calling application defines `mixin` and supplies exactly `mixin + 1` ring
 members and key offsets for every input. When omitted, `mixin` defaults to `6`.
-The application is also responsible for selected spendable UTXOs, global output
-indexes, fee policy, and destination data.
+The application is also responsible for selected spendable UTXOs, asset-correct
+ring members, global output indexes, fee policy, and destination data. For SFT
+transfers, supply token inputs/outputs with `asset_type: 'token'` and fund the
+network fee with one or more cash inputs using `asset_type: 'cash'`.
 
 ## Integration rule
 
